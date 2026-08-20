@@ -1,0 +1,1655 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ReviewCard Studio</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+      :root {
+        --ink: #111417;
+        --ink-2: #191d22;
+        --ink-3: #22272d;
+        --ink-4: #2c333a;
+        --paper: #fdfcf9;
+        --amber: #f2a93b;
+        --amber-dim: #8a6425;
+        --teal: #4fb3ac;
+        --text-lo: #7c848c;
+        --text-mid: #aeb4b9;
+        --text-hi: #f1efea;
+        --card-ink: #232823;
+        --danger: #d9614f;
+        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --sans:
+          ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+          sans-serif;
+        --r-sm: 6px;
+        --r-md: 10px;
+        --r-lg: 16px;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scrollbar-color: var(--ink-4) var(--ink);
+      }
+      body {
+        background:
+          radial-gradient(
+            1100px 500px at 15% -10%,
+            #1c222866 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 500px at 100% 0%,
+            #2a1f1233 0%,
+            transparent 55%
+          ),
+          var(--ink);
+        color: var(--text-hi);
+        font-family: var(--sans);
+        min-height: 100vh;
+        -webkit-font-smoothing: antialiased;
+      }
+      ::selection {
+        background: var(--amber);
+        color: #1a1300;
+      }
+      button,
+      input,
+      textarea,
+      select {
+        font: inherit;
+      }
+      input:focus,
+      textarea:focus,
+      select:focus {
+        outline: none;
+        border-color: var(--amber) !important;
+        box-shadow: 0 0 0 3px #f2a93b26;
+      }
+
+      .app {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 26px 24px 70px;
+      }
+
+      header.top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 26px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--ink-3);
+        flex-wrap: wrap;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand .mark {
+        width: 30px;
+        height: 30px;
+        border: 1.5px solid var(--amber);
+        border-radius: 7px;
+        position: relative;
+        flex-shrink: 0;
+        background: linear-gradient(155deg, #f2a93b14, transparent 60%);
+      }
+      .brand .mark::before,
+      .brand .mark::after {
+        content: "";
+        position: absolute;
+        background: var(--amber);
+      }
+      .brand .mark::before {
+        top: 50%;
+        left: -7px;
+        width: 6px;
+        height: 1.5px;
+        transform: translateY(-1px);
+      }
+      .brand .mark::after {
+        left: 50%;
+        top: -7px;
+        width: 1.5px;
+        height: 6px;
+        transform: translateX(-1px);
+      }
+      .brand h1 {
+        font-size: 16.5px;
+        letter-spacing: -0.01em;
+        font-weight: 750;
+      }
+      .brand .tag {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--text-lo);
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        margin-top: 2px;
+      }
+      .status-chip {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        letter-spacing: 0.06em;
+        color: var(--text-lo);
+        text-transform: uppercase;
+        background: var(--ink-2);
+        border: 1px solid var(--ink-3);
+        padding: 7px 12px;
+        border-radius: 20px;
+      }
+      .status-chip .dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--teal);
+        box-shadow: 0 0 0 3px #4fb3ac22;
+      }
+
+      nav.tabs {
+        display: flex;
+        gap: 3px;
+        background: var(--ink-2);
+        border: 1px solid var(--ink-3);
+        padding: 4px;
+        border-radius: 9px;
+      }
+      nav.tabs button {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        background: none;
+        border: none;
+        color: var(--text-lo);
+        padding: 8px 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition:
+          color 0.15s,
+          background 0.15s;
+      }
+      nav.tabs button:hover {
+        color: var(--text-hi);
+      }
+      nav.tabs button.active {
+        background: var(--ink-4);
+        color: var(--amber);
+      }
+      .header-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .view {
+        display: none;
+      }
+      .view.active {
+        display: block;
+        animation: fadein 0.25s ease;
+      }
+      @keyframes fadein {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 380px 1fr;
+        gap: 22px;
+        align-items: start;
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: var(--ink-2);
+        border: 1px solid var(--ink-3);
+        border-radius: var(--r-lg);
+        padding: 20px;
+      }
+      .panel + .panel {
+        margin-top: 16px;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: baseline;
+        gap: 9px;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.09em;
+        color: var(--amber);
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--ink-3);
+      }
+      .eyebrow .n {
+        color: var(--text-lo);
+      }
+
+      .field {
+        margin-bottom: 15px;
+      }
+      .field:last-child {
+        margin-bottom: 0;
+      }
+      .field label {
+        display: block;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--text-mid);
+        margin-bottom: 7px;
+      }
+      .field input[type="text"],
+      .field input[type="url"],
+      .field textarea,
+      .field select {
+        width: 100%;
+        background: var(--ink);
+        border: 1px solid var(--ink-4);
+        color: var(--text-hi);
+        padding: 10px 11px;
+        border-radius: var(--r-sm);
+        font-family: var(--sans);
+        font-size: 13.5px;
+        transition: border-color 0.15s;
+      }
+      .field input::placeholder,
+      .field textarea::placeholder {
+        color: #575f66;
+      }
+      .field textarea {
+        resize: vertical;
+        min-height: 56px;
+        line-height: 1.4;
+      }
+      .field .hint {
+        font-size: 11px;
+        color: var(--text-lo);
+        margin-top: 6px;
+        line-height: 1.5;
+      }
+      .field .hint a {
+        color: var(--teal);
+        text-decoration: none;
+      }
+      .field .hint a:hover {
+        text-decoration: underline;
+      }
+
+      .seg {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .seg button {
+        flex: 1;
+        font-family: var(--mono);
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        background: var(--ink);
+        border: 1px solid var(--ink-4);
+        color: var(--text-lo);
+        padding: 7px 4px;
+        border-radius: var(--r-sm);
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .seg button:hover {
+        color: var(--text-hi);
+      }
+      .seg button.active {
+        border-color: var(--amber);
+        color: var(--amber);
+        background: #f2a93b0d;
+      }
+
+      .tmpl-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 9px;
+      }
+      .tmpl-cards button {
+        background: var(--ink);
+        border: 1px solid var(--ink-4);
+        border-radius: var(--r-sm);
+        padding: 12px 6px 9px;
+        color: var(--text-lo);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.15s;
+      }
+      .tmpl-cards button:hover {
+        border-color: #3a424a;
+      }
+      .tmpl-cards button.active {
+        border-color: var(--amber);
+        background: #f2a93b0d;
+        color: var(--amber);
+      }
+      .tmpl-ico {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 30px;
+      }
+      .tmpl-ico .shape {
+        background: currentColor;
+        opacity: 0.85;
+        border-radius: 1.5px;
+      }
+      .tmpl-cards button span.lbl {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        line-height: 1.3;
+        text-align: center;
+      }
+
+      .swatches {
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      .swatch {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      .swatch .dot {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        box-shadow: inset 0 0 0 5px var(--sw-accent, #888);
+        background: var(--sw-bg, #fff);
+        transition:
+          border-color 0.15s,
+          transform 0.15s;
+      }
+      .swatch:hover .dot {
+        transform: translateY(-1px);
+      }
+      .swatch.active .dot {
+        border-color: var(--amber);
+      }
+      .swatch .lbl {
+        font-family: var(--mono);
+        font-size: 8.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--text-lo);
+      }
+      .swatch.active .lbl {
+        color: var(--text-hi);
+      }
+
+      .upload-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .upload-row input[type="file"] {
+        font-size: 11px;
+        color: var(--text-lo);
+        flex: 1;
+      }
+      .upload-row input[type="file"]::file-selector-button {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        text-transform: uppercase;
+        background: var(--ink-4);
+        color: var(--text-hi);
+        border: none;
+        padding: 6px 10px;
+        border-radius: 5px;
+        margin-right: 10px;
+        cursor: pointer;
+      }
+      .logo-thumb {
+        width: 36px;
+        height: 36px;
+        border-radius: 7px;
+        object-fit: cover;
+        border: 1px solid var(--ink-4);
+        display: none;
+        background: #fff;
+      }
+
+      .btn {
+        font-family: var(--mono);
+        font-size: 11.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 11px 16px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--ink-4);
+        background: var(--ink);
+        color: var(--text-hi);
+        cursor: pointer;
+        width: 100%;
+        transition:
+          transform 0.12s,
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .btn:hover {
+        border-color: #454e57;
+        transform: translateY(-1px);
+      }
+      .btn.primary {
+        background: linear-gradient(155deg, #f7bc5c, var(--amber));
+        border-color: var(--amber);
+        color: #1a1300;
+        font-weight: 750;
+        box-shadow: 0 6px 18px -6px #f2a93b55;
+      }
+      .btn.primary:hover {
+        box-shadow: 0 8px 22px -6px #f2a93b77;
+      }
+      .btn-row {
+        display: flex;
+        gap: 9px;
+      }
+      .btn-row .btn {
+        width: auto;
+        flex: 1;
+      }
+
+      .preview-panel {
+        min-height: 640px;
+        display: flex;
+        flex-direction: column;
+      }
+      .preview-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--ink-3);
+      }
+      .preview-head .eyebrow {
+        margin: 0;
+        padding: 0;
+        border: none;
+      }
+      .dims {
+        font-family: var(--mono);
+        font-size: 11px;
+        color: var(--text-lo);
+        background: var(--ink);
+        border: 1px solid var(--ink-4);
+        padding: 5px 10px;
+        border-radius: 20px;
+      }
+      .stage {
+        flex: 1;
+        background-image: radial-gradient(
+          circle at center,
+          #ffffff10 1px,
+          transparent 1px
+        );
+        background-size: 22px 22px;
+        background-color: var(--ink);
+        border: 1px solid var(--ink-3);
+        border-radius: var(--r-md);
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        padding: 32px;
+
+        min-height: 570px;
+        position: relative;
+        overflow: auto;
+      }
+      .stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          420px 320px at 50% 45%,
+          #f2a93b14,
+          transparent 70%
+        );
+        pointer-events: none;
+      }
+
+      /* ---- PRINTABLE CARD - PERFECT VERTICAL DISTRIBUTION ---- */
+      .card {
+        background: var(--paper);
+        color: var(--card-ink);
+        position: relative;
+        box-shadow:
+          0 24px 50px -14px #00000090,
+          0 4px 14px -4px #00000060;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .card .cm {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        opacity: 0.25;
+        z-index: 2;
+      }
+      .card .cm::before,
+      .card .cm::after {
+        content: "";
+        position: absolute;
+        background: currentColor;
+      }
+      .card .cm::before {
+        top: 50%;
+        left: 0;
+        width: 100%;
+        height: 1px;
+      }
+      .card .cm::after {
+        left: 50%;
+        top: 0;
+        height: 100%;
+        width: 1px;
+      }
+      .card .cm.tl {
+        top: 9px;
+        left: 9px;
+      }
+      .card .cm.tr {
+        top: 9px;
+        right: 9px;
+      }
+      .card .cm.bl {
+        bottom: 9px;
+        left: 9px;
+      }
+      .card .cm.br {
+        bottom: 9px;
+        right: 9px;
+      }
+
+      .panel-wrap {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+      }
+
+      .card-body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        text-align: center;
+        padding: 7% 9% 5%;
+        min-height: 0;
+      }
+
+      /* Logo */
+      .card-body .logo-img {
+        width: auto;
+        height: auto;
+        max-height: 15%;
+        max-width: 58%;
+        object-fit: contain;
+
+        /* New logo treatment */
+        border-radius: 12px;
+        border: 1px solid #d9d5cc;
+        padding: 5px;
+        background: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+
+      .card-body .logo-placeholder {
+        border: 1px dashed #c7c2b8;
+        color: #a6a199;
+        border-radius: 10px;
+        font-family: var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+
+        line-height: 1.35;
+
+        width: 42%;
+        min-height: 38px;
+        padding: 8px;
+
+        font-size: 0.55rem;
+      }
+
+      /* Business Name */
+      .card-body .biz-name-line {
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.08;
+        max-width: 90%;
+      }
+
+      /* Tagline */
+      .card-body .tagline-line {
+        font-family: var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        opacity: 0.65;
+        max-width: 85%;
+        line-height: 1.35;
+      }
+
+      /* Google + QR section */
+      .card-body .mid-row {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+
+        width: 100%;
+        gap: 8%;
+
+        min-height: 0;
+        flex: 0 0 auto;
+      }
+
+      .card-body .g-icon-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      /* QR column */
+      .card-body .qr-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+      }
+
+      /* QR container */
+      .card-body .qr-box {
+        width: fit-content;
+        height: fit-content;
+
+        background: #fff;
+        border-radius: 9px;
+        padding: 5px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        box-shadow:
+          0 4px 14px -6px rgba(0, 0, 0, 0.28),
+          0 0 0 1px rgba(0, 0, 0, 0.06);
+      }
+
+      .card-body .qr-box img {
+        display: block;
+        flex-shrink: 0;
+      }
+
+      /* QR caption */
+      .card-body .qr-caption {
+        font-family: var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: #7a756b;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      /* Stars */
+      .card-body .stars-row {
+        color: #f4b400;
+        letter-spacing: 0.12em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      /* Banner */
+      .card-banner {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+
+        flex-shrink: 0;
+
+        padding: 3.5% 0 4%;
+        gap: 6px;
+      }
+
+      .card-banner .banner-sub {
+        font-family: var(--mono);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #fff;
+        opacity: 0.92;
+        line-height: 1;
+      }
+
+      .card-banner .banner-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        background: #fff;
+        border-radius: 20px;
+
+        padding: 4px 12px;
+
+        min-height: 28px;
+      }
+      .card-banner .banner-pill span {
+        font-weight: 700;
+        font-family: var(--sans);
+      }
+
+      .tent-fold {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        border-top: 1px dashed var(--card-ink);
+        opacity: 0.22;
+        z-index: 2;
+      }
+      .tent-fold::after {
+        content: "FOLD";
+        position: absolute;
+        right: 7px;
+        top: -8px;
+        font-family: var(--mono);
+        font-size: 7px;
+        letter-spacing: 0.1em;
+        opacity: 0.7;
+      }
+
+      .biz-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .biz-item {
+        background: var(--ink);
+        border: 1px solid var(--ink-4);
+        border-radius: var(--r-md);
+        padding: 15px 17px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        transition: border-color 0.15s;
+      }
+      .biz-item:hover {
+        border-color: #3a424a;
+      }
+      .biz-item .name {
+        font-weight: 700;
+        font-size: 14.5px;
+      }
+      .biz-item .meta {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        color: var(--text-lo);
+        margin-top: 4px;
+        letter-spacing: 0.02em;
+      }
+      .biz-item .actions {
+        display: flex;
+        gap: 7px;
+      }
+      .biz-item .actions button {
+        font-family: var(--mono);
+        font-size: 10.5px;
+        text-transform: uppercase;
+        background: var(--ink-2);
+        border: 1px solid var(--ink-4);
+        color: var(--text-mid);
+        padding: 7px 11px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .biz-item .actions button:hover {
+        color: var(--text-hi);
+        border-color: #454e57;
+      }
+      .biz-item .actions button.danger {
+        color: var(--danger);
+      }
+      .biz-item .actions button.danger:hover {
+        border-color: var(--danger);
+      }
+      .empty {
+        text-align: center;
+        padding: 70px 20px;
+        color: var(--text-lo);
+        font-family: var(--mono);
+        font-size: 12.5px;
+        line-height: 1.8;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 22px;
+        left: 50%;
+        transform: translateX(-50%) translateY(6px);
+        background: var(--amber);
+        color: #1a1300;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 750;
+        padding: 11px 20px;
+        border-radius: 8px;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.25s,
+          transform 0.25s;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        box-shadow: 0 10px 26px -8px #f2a93b66;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <div class="brand">
+          <div class="mark"></div>
+          <div>
+            <h1>ReviewCard Studio</h1>
+            <div class="tag">Print-ready Google review QR cards</div>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="status-chip">
+            <span class="dot"></span>Local storage · ready
+          </div>
+          <nav class="tabs">
+            <button id="tabNewBtn" class="active" onclick="switchTab('new')">
+              New Card
+            </button>
+            <button id="tabSavedBtn" onclick="switchTab('saved')">
+              Saved Businesses
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <div id="view-new" class="view active">
+        <div class="grid">
+          <div>
+            <div class="panel">
+              <div class="eyebrow"><span class="n">01</span> Details</div>
+              <div class="field">
+                <label>Business name</label>
+                <input
+                  type="text"
+                  id="f_name"
+                  placeholder="e.g. Blue Willow Cafe"
+                  oninput="renderCard()"
+                />
+              </div>
+
+              <div class="field">
+                <label>Review link source</label>
+                <div class="seg">
+                  <button
+                    id="src_link"
+                    class="active"
+                    onclick="setSource('link')"
+                  >
+                    Review link
+                  </button>
+                  <button id="src_place" onclick="setSource('place')">
+                    Place ID
+                  </button>
+                </div>
+                <div id="srcLinkWrap">
+                  <input
+                    type="url"
+                    id="f_link"
+                    placeholder="https://g.page/r/.../review"
+                    oninput="renderCard()"
+                  />
+                  <div class="hint">
+                    Get this from the business's Google Business Profile → "Ask
+                    for reviews" → copy link.
+                  </div>
+                </div>
+                <div id="srcPlaceWrap" style="display: none">
+                  <input
+                    type="text"
+                    id="f_place"
+                    placeholder="ChIJ..."
+                    oninput="renderCard()"
+                  />
+                  <div class="hint">
+                    Found in Google Business Profile or via
+                    <a
+                      href="https://developers.google.com/maps/documentation/places/web-service/place-id"
+                      target="_blank"
+                      rel="noopener"
+                      >Google's Place ID finder</a
+                    >.
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>Supporting line (optional)</label>
+                <textarea id="f_tag" oninput="renderCard()">
+Enjoyed your visit?</textarea
+                >
+              </div>
+
+              <div class="field">
+                <label>Logo (optional)</label>
+                <div class="upload-row">
+                  <input
+                    type="file"
+                    id="f_logo"
+                    accept="image/*"
+                    onchange="handleLogo(event)"
+                  />
+                  <img id="logoThumb" class="logo-thumb" />
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="eyebrow">
+                <span class="n">02</span> Format &amp; theme
+              </div>
+              <div class="field">
+                <label>Format</label>
+                <div class="tmpl-cards">
+                  <button id="tmpl_card" onclick="setTemplate('card')">
+                    <div class="tmpl-ico">
+                      <div
+                        class="shape"
+                        style="width: 17px; height: 30px"
+                      ></div>
+                    </div>
+                    <span class="lbl">Card<br />2×3.5"</span>
+                  </button>
+                  <button
+                    id="tmpl_tent"
+                    class="active"
+                    onclick="setTemplate('tent')"
+                  >
+                    <div class="tmpl-ico">
+                      <div
+                        class="shape"
+                        style="
+                          width: 18px;
+                          height: 30px;
+                          clip-path: polygon(
+                            0 100%,
+                            0 8%,
+                            50% 0,
+                            100% 8%,
+                            100% 100%
+                          );
+                        "
+                      ></div>
+                    </div>
+                    <span class="lbl">Table Tent<br />4×6"</span>
+                  </button>
+                  <button id="tmpl_poster" onclick="setTemplate('poster')">
+                    <div class="tmpl-ico">
+                      <div
+                        class="shape"
+                        style="width: 20px; height: 26px"
+                      ></div>
+                    </div>
+                    <span class="lbl">Poster<br />8.5×11"</span>
+                  </button>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom: 0">
+                <label>Banner color</label>
+                <div class="swatches" id="swatches"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="eyebrow"><span class="n">03</span> Export</div>
+              <div class="btn-row">
+                <button class="btn" onclick="saveBusiness()">
+                  💾 Save business
+                </button>
+                <button class="btn primary" onclick="exportPDF()">
+                  ⭳ Export PDF
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel preview-panel">
+            <div class="preview-head">
+              <div class="eyebrow">Live preview</div>
+              <div class="dims" id="dimsLabel"></div>
+            </div>
+            <div class="stage" id="stage"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-saved" class="view">
+        <div class="panel">
+          <div
+            class="eyebrow"
+            style="border: none; padding-bottom: 0; margin-bottom: 16px"
+          >
+            Saved businesses
+          </div>
+          <div id="bizListWrap"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const THEMES = [
+        {
+          name: "Google Blue",
+          bg: "#FFFFFF",
+          text: "#202124",
+          accent: "#4285F4",
+          bannerText: "#FFFFFF",
+        },
+        {
+          name: "Charcoal",
+          bg: "#FFFFFF",
+          text: "#202124",
+          accent: "#202124",
+          bannerText: "#FFFFFF",
+        },
+        {
+          name: "Teal",
+          bg: "#FFFFFF",
+          text: "#1B3330",
+          accent: "#159C93",
+          bannerText: "#FFFFFF",
+        },
+        {
+          name: "Rose",
+          bg: "#FFFFFF",
+          text: "#2E2020",
+          accent: "#C4574A",
+          bannerText: "#FFFFFF",
+        },
+        {
+          name: "Night",
+          bg: "#1D2329",
+          text: "#EDEAE2",
+          accent: "#F2A93B",
+          bannerText: "#1A1300",
+        },
+      ];
+      const TEMPLATES = {
+        card: { w: 1, h: 2, label: "Business Card · 2×3.5 in" },
+        tent: { w: 4.5, h: 11, label: "Table Tent · 3.5×8 in (folds at center)" },
+        poster: { w: 8, h: 11, label: "Poster · 8×11 in" },
+      };
+      const STAGE_MAX = { w: 460, h: 520 };
+
+      let state = {
+        name: "",
+        link: "",
+        placeId: "",
+        tag: "Enjoyed your visit?",
+        logo: null,
+        template: "tent",
+        theme: 0,
+        source: "link",
+      };
+      let qrCache = "";
+      let editingId = null;
+
+      function buildReviewURL() {
+        if (state.source === "place") {
+          const pid = state.placeId.trim();
+          return pid
+            ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(pid)}`
+            : "";
+        }
+        return state.link.trim();
+      }
+
+      function setSource(src) {
+        state.source = src;
+        document
+          .getElementById("src_link")
+          .classList.toggle("active", src === "link");
+        document
+          .getElementById("src_place")
+          .classList.toggle("active", src === "place");
+        document.getElementById("srcLinkWrap").style.display =
+          src === "link" ? "block" : "none";
+        document.getElementById("srcPlaceWrap").style.display =
+          src === "place" ? "block" : "none";
+        renderCard();
+      }
+      function setTemplate(t) {
+        state.template = t;
+        ["card", "tent", "poster"].forEach((k) =>
+          document
+            .getElementById("tmpl_" + k)
+            .classList.toggle("active", k === t),
+        );
+        renderCard();
+      }
+      function handleLogo(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.logo = reader.result;
+          const thumb = document.getElementById("logoThumb");
+          thumb.src = state.logo;
+          thumb.style.display = "block";
+          renderCard();
+        };
+        reader.readAsDataURL(file);
+      }
+      function buildSwatches() {
+        const wrap = document.getElementById("swatches");
+        wrap.innerHTML = "";
+        THEMES.forEach((t, i) => {
+          const btn = document.createElement("button");
+          btn.className = "swatch" + (i === state.theme ? " active" : "");
+          btn.innerHTML = `<span class="dot" style="--sw-bg:${t.bg}; --sw-accent:${t.accent};"></span><span class="lbl">${t.name}</span>`;
+          btn.onclick = () => {
+            state.theme = i;
+            buildSwatches();
+            renderCard();
+          };
+          wrap.appendChild(btn);
+        });
+      }
+
+      function genQR(text, size, cb) {
+        if (!text) {
+          cb("");
+          return;
+        }
+        const holder = document.createElement("div");
+        holder.style.display = "none";
+        document.body.appendChild(holder);
+        new QRCode(holder, {
+          text: text,
+          width: size,
+          height: size,
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+        setTimeout(() => {
+          const img = holder.querySelector("img");
+          const canvas = holder.querySelector("canvas");
+          let data = "";
+          if (canvas) data = canvas.toDataURL("image/png");
+          else if (img) data = img.src;
+          document.body.removeChild(holder);
+          cb(data);
+        }, 60);
+      }
+
+      function renderCard() {
+        state.name = document.getElementById("f_name").value;
+        state.link = document.getElementById("f_link").value;
+        state.placeId = document.getElementById("f_place").value;
+        state.tag = document.getElementById("f_tag").value;
+
+        const tmpl = TEMPLATES[state.template];
+        document.getElementById("dimsLabel").textContent = tmpl.label;
+        const url = buildReviewURL();
+
+        genQR(url || "https://", 400, (qrData) => {
+          qrCache = qrData;
+          paintStage(qrData);
+        });
+      }
+
+      function googleGSvg(size) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
+    <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"/>
+    <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/>
+    <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
+    <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.580z"/>
+  </svg>`;
+      }
+      function googleWordmarkHtml(size) {
+        const letters = [
+          ["G", "#4285F4"],
+          ["o", "#EA4335"],
+          ["o", "#FBBC05"],
+          ["g", "#4285F4"],
+          ["l", "#34A853"],
+          ["e", "#EA4335"],
+        ];
+        return letters
+          .map(
+            ([ch, col]) =>
+              `<span style="color:${col}; font-size:${size}px;">${ch}</span>`,
+          )
+          .join("");
+      }
+
+      function paintStage(qrData) {
+        const stage = document.getElementById("stage");
+        const tmpl = TEMPLATES[state.template];
+        const theme = THEMES[state.theme];
+        let stageMaxH = STAGE_MAX.h;
+
+        if (state.template === "tent") {
+          stageMaxH = 570;
+        }
+
+        const scale = Math.min(STAGE_MAX.w / tmpl.w, stageMaxH / tmpl.h);
+        const w = tmpl.w * scale;
+        const h = tmpl.h * scale;
+
+        stage.innerHTML = "";
+        const card = document.createElement("div");
+        card.className = "card";
+        card.id = "printCard";
+        card.style.width = w + "px";
+        card.style.height = h + "px";
+        card.style.background = theme.bg;
+        card.style.color = theme.text;
+        card.style.borderRadius = state.template === "poster" ? "2px" : "12px";
+
+        ["tl", "tr", "bl", "br"].forEach((pos) => {
+          const cm = document.createElement("div");
+          cm.className = "cm " + pos;
+          cm.style.color = theme.text;
+          card.appendChild(cm);
+        });
+
+        const isTent = state.template === "tent";
+
+        // SIZING - QR Code is now larger and more prominent
+        let iconSize;
+
+        if (state.template === "tent") {
+          iconSize = Math.min(w * 0.12, 40);
+        } else if (state.template === "card") {
+          iconSize = Math.min(w * 0.15, 45);
+        } else {
+          iconSize = Math.min(w * 0.14, 60);
+        }
+
+        let qrSize;
+
+        if (state.template === "tent") {
+          qrSize = 65;
+        } else if (state.template === "card") {
+          qrSize = 125;
+        } else if (state.template === "poster") {
+          qrSize = 130;
+        }
+        const nameSize = Math.max(Math.min(w * 0.06, 30), 10);
+        const tagSize = Math.max(Math.min(w * 0.032, 13), 7);
+        const starSize = Math.max(Math.min(w * 0.07, 30), 9);
+        const bannerSubSize = Math.max(Math.min(w * 0.02, 11), 6);
+        const wordmarkSize = Math.max(Math.min(w * 0.04, 20), 9);
+        const qrCapSize = Math.max(Math.min(w * 0.02, 11), 5);
+
+        function buildPanel(flip) {
+          const wrap = document.createElement("div");
+          wrap.className = "panel-wrap";
+          if (isTent) wrap.style.height = "50%";
+          if (flip) wrap.style.transform = "rotate(180deg)";
+
+          const body = document.createElement("div");
+          body.className = "card-body";
+
+          // Logo
+          if (state.logo) {
+            const img = document.createElement("img");
+            img.src = state.logo;
+            img.className = "logo-img";
+            body.appendChild(img);
+          } else {
+            const ph = document.createElement("div");
+            ph.className = "logo-placeholder";
+            ph.textContent = "Logo";
+            body.appendChild(ph);
+          }
+
+          // Business name
+          if (state.name.trim()) {
+            const nm = document.createElement("div");
+            nm.className = "biz-name-line";
+            nm.style.fontSize = nameSize + "px";
+            nm.textContent = state.name;
+            body.appendChild(nm);
+          }
+
+          // Tagline
+          if (state.tag.trim()) {
+            const tg = document.createElement("div");
+            tg.className = "tagline-line";
+            tg.style.fontSize = tagSize + "px";
+            tg.textContent = state.tag;
+            body.appendChild(tg);
+          }
+
+          // G icon + QR row - QR is now bigger
+          const mid = document.createElement("div");
+          mid.className = "mid-row";
+
+          /* Google G */
+          const gWrap = document.createElement("div");
+          gWrap.className = "g-icon-wrap";
+          gWrap.innerHTML = googleGSvg(Math.round(iconSize));
+
+          /* QR */
+          const qrCol = document.createElement("div");
+          qrCol.className = "qr-col";
+
+          const qrBox = document.createElement("div");
+          qrBox.className = "qr-box";
+
+          if (qrData) {
+            const img = document.createElement("img");
+
+            img.src = qrData;
+            img.style.width = qrSize + "px";
+            img.style.height = qrSize + "px";
+            img.style.maxWidth = qrSize + "px";
+            img.style.maxHeight = qrSize + "px";
+
+            qrBox.appendChild(img);
+          }
+
+          qrCol.appendChild(qrBox);
+
+          /* Caption */
+          const cap = document.createElement("div");
+          cap.className = "qr-caption";
+          cap.style.fontSize = qrCapSize + "px";
+          cap.textContent = "Scan to review";
+
+          qrCol.appendChild(cap);
+
+          /* Stack G → QR → caption */
+          mid.appendChild(gWrap);
+          mid.appendChild(qrCol);
+
+          body.appendChild(mid);
+
+          // Stars
+          const stars = document.createElement("div");
+          stars.className = "stars-row";
+          stars.style.fontSize = starSize + "px";
+          stars.textContent = "★★★★★";
+          body.appendChild(stars);
+
+          wrap.appendChild(body);
+
+          // Banner
+          const banner = document.createElement("div");
+          banner.className = "card-banner";
+          banner.style.background = theme.accent;
+
+          const sub = document.createElement("div");
+          sub.className = "banner-sub";
+          sub.style.color = theme.bannerText;
+          sub.style.fontSize = bannerSubSize + "px";
+          sub.textContent = "Review us on";
+          banner.appendChild(sub);
+
+          const pill = document.createElement("div");
+          pill.className = "banner-pill";
+          pill.innerHTML = googleWordmarkHtml(wordmarkSize);
+          banner.appendChild(pill);
+
+          wrap.appendChild(banner);
+          return wrap;
+        }
+
+        if (isTent) {
+          card.appendChild(buildPanel(true));
+          const fold = document.createElement("div");
+          fold.className = "tent-fold";
+          card.appendChild(fold);
+          card.appendChild(buildPanel(false));
+        } else {
+          card.style.height = h + "px";
+          card.appendChild(buildPanel(false));
+        }
+
+        stage.appendChild(card);
+      }
+
+      async function exportPDF() {
+        if (!buildReviewURL()) {
+          showToast("Add a review link or Place ID first");
+          return;
+        }
+        const tmpl = TEMPLATES[state.template];
+        const node = document.getElementById("printCard");
+        const canvas = await html2canvas(node, {
+          scale: 4,
+          backgroundColor: null,
+        });
+        const imgData = canvas.toDataURL("image/png");
+        const { jsPDF } = window.jspdf;
+        const orientation = tmpl.w > tmpl.h ? "landscape" : "portrait";
+        const pdf = new jsPDF({
+          unit: "in",
+          format: [tmpl.w, tmpl.h],
+          orientation,
+        });
+        pdf.addImage(imgData, "PNG", 0, 0, tmpl.w, tmpl.h);
+        const filename =
+          (state.name || "review-card")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-") + `-${state.template}.pdf`;
+        pdf.save(filename);
+        showToast("PDF exported");
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 1800);
+      }
+
+      function switchTab(tab) {
+        document
+          .getElementById("view-new")
+          .classList.toggle("active", tab === "new");
+        document
+          .getElementById("view-saved")
+          .classList.toggle("active", tab === "saved");
+        document
+          .getElementById("tabNewBtn")
+          .classList.toggle("active", tab === "new");
+        document
+          .getElementById("tabSavedBtn")
+          .classList.toggle("active", tab === "saved");
+        if (tab === "saved") loadBusinesses();
+      }
+
+      async function saveBusiness() {
+        if (!state.name.trim()) {
+          showToast("Enter a business name first");
+          return;
+        }
+        const id = editingId || "biz_" + Date.now();
+        const record = { id, ...state, savedAt: Date.now() };
+        try {
+          await window.storage.set(
+            "business:" + id,
+            JSON.stringify(record),
+            false,
+          );
+          showToast('Saved "' + state.name + '"');
+          editingId = id;
+        } catch (err) {
+          console.error(err);
+          showToast("Save failed");
+        }
+      }
+
+      async function loadBusinesses() {
+        const wrap = document.getElementById("bizListWrap");
+        wrap.innerHTML = '<div class="empty">Loading…</div>';
+        try {
+          const listResult = await window.storage.list("business:", false);
+          const keys = (listResult && listResult.keys) || [];
+          if (keys.length === 0) {
+            wrap.innerHTML =
+              '<div class="empty">No saved businesses yet.<br>Create a card and hit "Save business".</div>';
+            return;
+          }
+          const items = [];
+          for (const k of keys) {
+            try {
+              const r = await window.storage.get(k, false);
+              if (r && r.value) items.push(JSON.parse(r.value));
+            } catch (e) {}
+          }
+          items.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+          wrap.innerHTML = "";
+          const list = document.createElement("div");
+          list.className = "biz-list";
+          items.forEach((rec) => {
+            const el = document.createElement("div");
+            el.className = "biz-item";
+            el.innerHTML = `
+        <div>
+          <div class="name">${escapeHtml(rec.name || "Untitled")}</div>
+          <div class="meta">${TEMPLATES[rec.template]?.label || rec.template} · ${THEMES[rec.theme]?.name || ""}</div>
+        </div>
+        <div class="actions">
+          <button onclick="editBusiness('${rec.id}')">Edit / Reprint</button>
+          <button class="danger" onclick="deleteBusiness('${rec.id}')">Delete</button>
+        </div>`;
+            list.appendChild(el);
+          });
+          wrap.appendChild(list);
+        } catch (err) {
+          console.error(err);
+          wrap.innerHTML =
+            '<div class="empty">Couldn\'t load saved businesses.</div>';
+        }
+      }
+
+      async function editBusiness(id) {
+        try {
+          const r = await window.storage.get("business:" + id, false);
+          if (!r) return;
+          const rec = JSON.parse(r.value);
+          state = { ...state, ...rec };
+          editingId = id;
+          document.getElementById("f_name").value = state.name || "";
+          document.getElementById("f_link").value = state.link || "";
+          document.getElementById("f_place").value = state.placeId || "";
+          document.getElementById("f_tag").value = state.tag || "";
+          if (state.logo) {
+            const thumb = document.getElementById("logoThumb");
+            thumb.src = state.logo;
+            thumb.style.display = "block";
+          }
+          setSource(state.source || "link");
+          setTemplate(state.template || "tent");
+          buildSwatches();
+          switchTab("new");
+          renderCard();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      async function deleteBusiness(id) {
+        if (!confirm("Delete this saved business?")) return;
+        try {
+          await window.storage.delete("business:" + id, false);
+          loadBusinesses();
+        } catch (err) {
+          console.error(err);
+          showToast("Delete failed");
+        }
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
+
+      // init
+      buildSwatches();
+      setTemplate("tent");
+      renderCard();
+    </script>
+  </body>
+</html>
